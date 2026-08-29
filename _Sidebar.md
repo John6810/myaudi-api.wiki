@@ -2,6 +2,14 @@
 
 - [[Home]]
 - [[Getting-Started]]
+
+**Guides**
+- [[Authentication-Device-Code-Flow]]
+- [[Lock-and-Unlock]]
+- [[Home-Assistant-Integration]]
+- [[Kubernetes-Deployment]]
+
+**Reference**
 - [[FAQ]]
 - [[Troubleshooting]]
 - [[Audi-API-Quirks]]

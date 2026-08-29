@@ -2,6 +2,37 @@
 
 Format: **symptom** → likely cause → resolution.
 
+## `Unexpected error: 'access_token'` / `KeyError: 'access_token'` at login (EU)
+
+**Likely cause**: since **July 2026** Audi enforces Play Integrity attestation on the EU password/code-exchange step. The token exchange returns `400 {"error":"invalid assertion headers"}`, and the missing `access_token` surfaces as this error. The old password flow is dead on EU.
+
+**Resolution**: update to a build with the **device-code flow** (EU) and re-authenticate. The first login prints an approval URL (`identity.vwgroup.io/oidc/device/audi?user_code=…`) — open it, sign in, approve once. See [[Authentication-Device-Code-Flow]]. US/CA/CN are unaffected.
+
+## Device approval URL appears on **every** restart
+
+**Likely cause**: the refresh token isn't surviving restarts — no persistent volume for `~/.audi_connect_tokens.json`, or `HOME` doesn't point at it, or the file is being deleted early.
+
+**Resolution**: mount a PVC at `/data` with `HOME=/data` and `fsGroup: 1000` (see [[Kubernetes-Deployment]]). The token store keeps the file for 30 days so a restart after downtime doesn't re-prompt. Approve once; later restarts restore + refresh silently.
+
+## Lock/unlock fails with `spin_error` / `spinState: "LOCKED"`
+
+**Likely cause**: `AUDI_SPIN` is wrong — very often the setup **placeholder `1234`** was left in place. Wrong tries lock the PIN (`remainingTries: 0`, `spinState: LOCKED`), after which even the correct PIN fails until the lockout clears (~1 h).
+
+**Resolution**: set `AUDI_SPIN` to your **real myAudi security PIN**. Confirm it non-destructively with `POST /vehicle/v1/spin/verify {"spin":"…"}` (→ 204 when valid) before firing a real lock. Resetting the S-PIN in the myAudi app also clears the lockout. See [[Lock-and-Unlock]].
+
+## `403 Forbidden` on lock/unlock
+
+**Two different 403s** — check the URL:
+- `.../services/rlu_v1/operations/LOCK/security-pin-auth-requested` → the **legacy `rlu_v1`** service isn't provisioned (Q4 e-tron). Set `AUDI_API_LEVEL=1` to route through CARIAD.
+- `.../vehicle/v1/vehicles/{vin}/access/lock` with a `spin_error` body → S-PIN issue (see above). A `403` here **without** `spin_error` may mean the CARIAD access endpoint is gated by model year (appears to need MY2025+).
+
+## HA sensors frozen for hours/days (all Audi calls 401 in logs)
+
+**Likely cause**: the server's periodic token refresh stopped firing, tokens died at the 1 h mark, and every Audi call 401s while `/brief` keeps serving the stale 4 h cache. Fixed in #55 (the 45-min refresh now forces past the freshness gate).
+
+**Resolution**: update to a build with the #55 fix. Immediate unfreeze: **restart the pod** — it restores tokens from the PV and force-refreshes silently (no approval needed).
+
+
 ## `429 Too Many Requests` from Audi
 
 **Likely cause**: you exceeded the ~6 req/h Audi rate budget. Possible offenders: a watch interval below 15 min, two instances polling the same account, or the official myAudi app polling concurrently while you're hammering the API.

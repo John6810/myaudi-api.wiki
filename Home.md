@@ -13,6 +13,14 @@ Welcome to the **myaudi-api** wiki — a standalone Python client and FastAPI se
 ## Pages
 
 - [[Getting-Started]] — first-time setup, from credentials to first vehicle status
+
+**Guides**
+- [[Authentication-Device-Code-Flow]] — the EU device-code login (RFC 8628) and the July 2026 attestation break
+- [[Lock-and-Unlock]] — CARIAD vs legacy `rlu_v1`, the S-PIN, and why the Q4 needs `api_level=1`
+- [[Home-Assistant-Integration]] — sensors, the pragmatic "secure" binary sensor, actions, and the real-time webhook
+- [[Kubernetes-Deployment]] — single-replica, token-persistence PVC, non-blocking startup, node pinning
+
+**Reference**
 - [[FAQ]] — common questions (single-replica, rate limits, caching defaults)
 - [[Troubleshooting]] — error patterns and how to recover
 - [[Audi-API-Quirks]] — model- and region-specific behaviors

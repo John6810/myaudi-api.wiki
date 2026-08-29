@@ -8,6 +8,14 @@ This project is descended from [audiconnect/audi_connect_ha](https://github.com/
 
 The `User-Agent` header `Android/4.31.0 (Build 800341641.root project 'myaudi_android'.ext.buildTime) Android/13` and `X-App-Version: 4.31.0` are sent on every request to convince the upstream we are that exact app version.
 
+## 1b. July 2026 — the attestation break (device-code migration)
+
+The password flow described throughout this page is now **EU-historical**. In July 2026 Audi began enforcing **Play Integrity attestation** on the EU code-exchange step, which a third-party client can't satisfy — the token exchange returns `400 {"error":"invalid assertion headers"}`. The fix was to port the **device-code flow (RFC 8628)** for EU, which never touches that exchange (and sends **no X-QMAuth**). US/CA/CN still use the password flow. The `X-QMAuth` secret, the 13-step structure, and steps 5-7 HTML scraping below therefore apply **only to the password path** now. Full detail: [[Authentication-Device-Code-Flow]].
+
+## 1c. CARIAD lock/unlock discovery
+
+Remote lock/unlock was moved off the legacy MBB `rlu_v1` service (which 403s on Cariad EVs like the Q4) onto the CARIAD **`/vehicle/v1/vehicles/{vin}/access/{lock|unlock}`** endpoint — plaintext S-PIN in the JSON body, IDK bearer token, no rolesrights challenge, no SHA-512 hash. Reverse-engineered from [`tillsteinbach/CarConnectivity-connector-volkswagen`](https://github.com/tillsteinbach/CarConnectivity-connector-volkswagen), whose VW-brand path structure transfers 1:1 to Audi (same `emea.bff.cariad.digital/vehicle/v1` host). See [[Lock-and-Unlock]].
+
 ## 2. What was extracted from the APK
 
 - **`X-QMAuth` HMAC secret** — a 32-byte array hard-coded in `audi_connect/oauth.py` as `xqmauth_secret`. Used to sign the timestamp on the `POST {token_endpoint}` of step 9 (see [`docs/oauth-flow.md`](https://github.com/John6810/myaudi-api/blob/main/docs/oauth-flow.md)). Stored as a list of `int` and `256 - n` literals to encode signed bytes — that's a Python idiom for the two's-complement bytes the JVM stores them as.

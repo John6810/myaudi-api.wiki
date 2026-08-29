@@ -8,6 +8,14 @@ Model-, region-, or backend-specific behaviours that are easier to remember in o
 
 The `/api/bs/tripstatistics/v1/.../tripdata/{kind}` endpoint (legacy MBB, used by `AudiVehicleClient.get_tripdata`) returns `403` on Q4 e-tron. Audi disabled this endpoint for parts of the EV chassis fleet. The codebase swallows the 403 inside `AudiVehicle._fetch_trip()` (caught and logged at DEBUG, doesn't break the rest of `update()`), so the dashboard still renders without `trip_short`/`trip_long`. Documented in `CLAUDE.md` § Important notes.
 
+### Q4 e-tron — remote lock/unlock only via CARIAD, not `rlu_v1`
+
+The legacy MBB **`rlu_v1`** lock service isn't provisioned on the Q4 — its rolesrights step returns `403 Forbidden`, which looks like "remote lock unavailable on Q4". It isn't: the Q4 uses the modern **CARIAD `/vehicle/v1/vehicles/{vin}/access/{lock|unlock}`** endpoint (plaintext S-PIN in the JSON body, IDK bearer token), the same one the official app uses. Set `AUDI_API_LEVEL=1`. Confirmed working live. Appears to require **model-year 2025+**. Full detail in [[Lock-and-Unlock]].
+
+### Q4 e-tron — `access.secure` is always `null`
+
+The car never reports `sunroof_open` (no sunroof / not exposed), and the strict `secure` computation requires *every* glazing state to be explicitly closed — so `access.secure` stays `null` even when the car is fully locked with all windows closed. Consumers that want a usable "secure" signal should compute a pragmatic one (locked + no open windows + sunroof not *explicitly* open), as the Home Assistant integration does. See [[Home-Assistant-Integration]].
+
 ## By region
 
 ### EU vs US backend URLs
